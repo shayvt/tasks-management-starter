@@ -1,12 +1,15 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using TasksManagement.Domain.Data;
+using TasksManagement.Domain.Interfaces;
 
-namespace TasksManagement.Data;
-public static class Extensions
+namespace TasksManagement.Data
 {
-    public static IServiceCollection AddRepositories(this IServiceCollection service)
+    public static class Extensions
     {
-        //TODO: Add repositories to DI container
-
-        return service;
+        public static IServiceCollection AddRepositories(this IServiceCollection services)
+        {
+            services.AddSingleton<ITaskRepository, InMemoryTaskRepository>();
+            return services;
+        }
     }
 }

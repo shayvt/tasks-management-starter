@@ -1,13 +1,16 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using TasksManagement.Domain.Services;
 
-namespace TasksManagement.Domain;
-public static class Extensions
+namespace TasksManagement.Domain
 {
-    public static IServiceCollection AddServices(this IServiceCollection service)
+    public static class Extensions
     {
-        //TODO: Add services to DI container
+        public static IServiceCollection AddServices(this IServiceCollection services)
+        {
+            
+            services.AddScoped<ITasksService, TasksService>();
 
-        return service;
+            return services;
+        }
     }
 }

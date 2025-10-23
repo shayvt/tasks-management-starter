@@ -4,29 +4,62 @@ using TasksManagement.Domain.Services;
 
 namespace TasksManagement.Web;
 
-public static class EndpointsExtension
+public static class EndpointExtensions
 {
-    public static void MapEndpoints(this IEndpointRouteBuilder routes)
+    public static WebApplication MapEndpoints(this WebApplication app)
     {
-        var group = routes.MapGroup("api/v1");
+        // GET /api/tasks?status=...
+        app.MapGet("/api/tasks", async (
+            [FromServices] ITasksService svc,
+            [FromQuery] ManagedTaskStatus? status) =>
+        {
+            var res = await svc.Get(status);
+            return ToHttpResult(res);
+        })
+        .WithName("GetTasks");
 
-        //TODO: Map the 3 apis endpoints
+        // GET /api/tasks/{id}
+        app.MapGet("/api/tasks/{id:int}", async (
+            [FromServices] ITasksService svc,
+            int id) =>
+        {
+            var res = await svc.GetById(id);
+            return ToHttpResult(res);
+        })
+        .WithName("GetTaskById");
 
-        //group.MapGet("/tasks" ...)
-        //     .AddEndpointFilter<LoggingFilter>()
-        //     .WithOpenApi();
+        // POST /api/tasks
+        app.MapPost("/api/tasks", async (
+            [FromServices] ITasksService svc,
+            [FromBody] CreateTaskDto dto) =>
+        {
+            var task = new ManagedTask
+            {
+                Title = dto.Title,
+                Description = dto.Description ?? "",
+                Status = dto.Status ?? ManagedTaskStatus.Pending
+            };
 
-        //group.MapGet("/tasks/{id}" ...)
-        //     .AddEndpointFilter<LoggingFilter>()
-        //     .WithOpenApi();
+            var res = await svc.Create(task);
+            if (res.ErrorCode == ErrorCode.Success && res.Data is not null)
+                return Results.Created($"/api/tasks/{res.Data.Id}", res.Data);
 
-        //group.MapPost("/tasks", ...)
-        //     .AddEndpointFilter<LoggingFilter>()
-        //     .WithOpenApi();
+            return ToHttpResult(res);
+        })
+        .WithName("CreateTask");
+
+        return app;
     }
 
-    //TODO: You can implement and use this method for mapping Result to Api IResult
-    //public static IResult GetHttpResult<T>(this Result<T> result)
-    //{
-    //}
+    private static IResult ToHttpResult<T>(Result<T> result)
+    {
+        return result.ErrorCode switch
+        {
+            ErrorCode.Success => Results.Ok(result.Data),
+            ErrorCode.NotFound => Results.NotFound(new { error = result.ErrorDescription }),
+            _ => Results.BadRequest(new { error = result.ErrorDescription })
+        };
+    }
+
+    private record CreateTaskDto(string Title, string? Description, ManagedTaskStatus? Status);
 }
