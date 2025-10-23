@@ -1,24 +1,39 @@
-﻿using TasksManagement.Domain.Interfaces;
+﻿
+using TasksManagement.Domain.Interfaces;
 using TasksManagement.Domain.Models;
 
-namespace TasksManagement.Domain.Services;
-
-public class TasksService : ITasksService
+namespace TasksManagement.Domain.Services
 {
-    //TODO: implement TasksService
-
-    public Task<Result<ManagedTask>> Create(ManagedTask task)
+    public class TasksService : ITasksService
     {
-        throw new NotImplementedException();
-    }
+        private readonly ITaskRepository _repo;
 
-    public Task<Result<List<ManagedTask>>> Get(ManagedTaskStatus status)
-    {
-        throw new NotImplementedException();
-    }
+        public TasksService(ITaskRepository repo)
+        {
+            _repo = repo;
+        }
 
-    public Task<Result<ManagedTask>> GetById(int id)
-    {
-        throw new NotImplementedException();
+        public Task<Result<ManagedTask>> GetById(int id)
+            => _repo.GetById(id);
+
+        public Task<Result<List<ManagedTask>>> Get(ManagedTaskStatus? status = null)
+            => _repo.Get(status);
+
+        public async Task<Result<ManagedTask>> Create(ManagedTask task)
+        {
+            if (string.IsNullOrWhiteSpace(task.Title))
+            {
+                return new Result<ManagedTask>
+                {
+                    ErrorCode = ErrorCode.Fail,
+                    ErrorDescription = "Title is required."
+                };
+            }
+
+            if (!Enum.IsDefined(typeof(ManagedTaskStatus), task.Status))
+                task.Status = ManagedTaskStatus.Pending;
+
+            return await _repo.Create(task);
+        }
     }
 }

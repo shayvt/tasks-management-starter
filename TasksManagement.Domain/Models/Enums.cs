@@ -4,10 +4,15 @@
 
 public enum ManagedTaskStatus
 {
+    Pending,
+    InpProgress,
+    Completed,
+    Cancelled
 }
 
 public enum ErrorCode
 {
     Success,
+    Fail,
     NotFound = 1
 }
